@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>All the drawings</title>
+<link href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Source+Sans+3&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;background:#e9edf2;color:#152331;font:15px 'Source Sans 3',system-ui,sans-serif}
+main{max-width:860px;margin:auto}
+h2{font:22px 'Architects Daughter','Comic Sans MS',sans-serif;margin:28px 14px 4px}
+svg{display:block;width:100%;height:auto}
+.b{padding:0 14px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.c{flex-basis:100%;min-height:3em}
+button{font:inherit;padding:4px 12px;border:1px solid #152331;border-radius:8px;background:#fff;color:#152331;cursor:pointer}
+.n rect{stroke-width:1.7}.dim{opacity:.22}.hot rect{stroke-width:4}
+@media (prefers-reduced-motion:reduce){.g{display:none}}
+</style>
+</head>
+<body>
+<main></main>
+<script>
+/* One entry per drawing.
+   n = boxes: [id, x, y, width, height, title, small text (| starts a new line), kind, number, walk-through sentence]
+   e = arrows: [from, to, label, dashed]    z = dashed areas: [x, y, width, height, label]
+   p = arrows drawn by hand (SVG paths)     x = extra SVG
+   Page address: index.html?d=name shows one drawing; without ?d= it shows them all. */
+const sm = `style="font:14px 'Source Sans 3',system-ui,sans-serif" fill="#45586a"`;
+const D = {
+'read-one-value': {t:'Reading one value', h:400,
+ z:[[270,14,516,150,'In RAM: fast'],[270,210,516,170,'Not in RAM: go to the disk']],
+ n:[['a',24,150,190,90,'Need one value','the CPU asks for it','n',1,'The CPU needs one value, for example the 3 in your table.'],
+ ['b',292,54,212,86,'Already in RAM?','yes: read it by address','p',2,'If it is already in RAM, the CPU reads it by address.'],
+ ['f',556,54,212,86,'Done','no disk trip at all','o',3,'Finished, with no disk trip.'],
+ ['c',292,254,212,96,'Ask the disk','the program stops|and waits','r',4,'If it is not in RAM, the program asks the operating system and waits.'],
+ ['d',556,254,212,96,'Read a whole block','then copy it into RAM','n',5,'The disk hands over a whole block, never one byte. It is copied into RAM, so the next read is fast.']],
+ p:['M214 195H253V97H292','M214 195H253V302H292','M504 97H556','M504 302H556','M662 254V140']},
+
+'ssd-rewrite': {t:'Changing data on an SSD', h:320,
+ n:[['a',24,36,216,90,'Spot A holds a 3','already written, so it|cannot be overwritten','n',1,'Flash memory cannot be rewritten in place. Spot A is already used.'],
+ ['b',292,36,216,90,'You change it to 4','the drive looks for|an empty spot','p',2,'You save a change. The drive has to find an empty spot.'],
+ ['c',560,36,216,90,'Spot B gets the 4','the new copy goes here','p',3,'The new version is written somewhere else.'],
+ ['d',560,200,216,90,'Spot A is out of date','old data, still using space','r',4,'The old copy is now useless, but it still takes up space.'],
+ ['e',292,200,216,90,'Later: tidy up','good data is copied out','p',5,'Later, the drive copies the data that is still good out of the block.'],
+ ['f',24,200,216,90,'Erase the big block','only now is it usable again','n',6,'Only a whole block can be erased, and it is far bigger than what you changed.']],
+ e:[['a','b'],['b','c'],['c','d'],['d','e'],['e','f']]},
+
+'startup': {t:'Postgres starting up', h:440,
+ n:[['a',24,30,216,90,'You start Postgres','by hand, at boot,|or in a container','n',1,'Someone or something starts the server.'],
+ ['b',292,30,216,90,'Read the settings','postgresql.conf','p',2,'It reads its settings, including shared_buffers.'],
+ ['c',560,30,216,90,'Lock the data folder','so a second server|cannot use it','p',3,'It creates a file called postmaster.pid, so two servers never use the same data.'],
+ ['d',560,180,216,90,'Reserve shared memory','shared_buffers, wal_buffers,|lock tables','p',4,'It asks the operating system for one big area of memory that all connections will share.'],
+ ['e',292,180,216,90,'Open the port','usually 5432','p',5,'It opens its network port. Anyone who connects too early is told the database is starting up.'],
+ ['f',24,180,216,90,'Start two helpers','checkpointer and|background writer','p',6,'These two processes will save changed pages to disk.'],
+ ['g',24,330,216,90,'Check the log','after a crash, repeat|the missing changes','r',7,'If the last stop was a crash, it replays the log first.'],
+ ['h',292,330,216,90,'Start more helpers','WAL writer, autovacuum','p',8,'The WAL writer saves log notes. Autovacuum cleans up old rows.'],
+ ['i',560,330,216,90,'Ready','each connection gets|its own process','o',9,'Now it accepts connections. Each one is served by its own process.']],
+ e:[['a','b'],['b','c'],['c','d'],['d','e'],['e','f'],['f','g'],['g','h'],['h','i']]},
+
+'memory-map': {t:'Who gets which memory', h:420,
+ z:[[14,14,506,262,'Shared by every connection, reserved at startup'],[532,14,254,262,'Private to one connection'],[14,290,772,116,'Left for the operating system']],
+ n:[['a',38,52,220,204,'shared_buffers','table and index pages|1 GB = 131,072 slots|of 8 KB each','p',1,'The buffer pool. Table and index pages are read and changed here.'],
+ ['b',280,52,220,92,'wal_buffers','log notes, waiting to|go to disk (16 MB)','p',2,'A small area for log notes that have not reached the disk yet.'],
+ ['c',280,164,220,92,'Lock tables','who is holding what','p',3,'A shared list of who has locked which table or row.'],
+ ['d',556,52,208,92,'work_mem','for sorting and hashing|4 MB each by default','n',4,'Each sort or hash can take this much. One query can use it several times.'],
+ ['e',556,164,208,92,'Catalog cache','recently used facts|about tables','n',5,'Each connection remembers what it recently looked up about tables.'],
+ ['f',38,326,346,62,'OS page cache','its own copy of recently read files','n',6,'The operating system keeps recently read files too, so a page can be in RAM twice.'],
+ ['g',416,326,348,62,'Everything else','other programs','f',7,'The rest of the machine needs memory as well.']]},
+
+'page-sizes': {t:'One database page, two OS pages', h:380,
+ n:[['a',24,30,752,76,'One Postgres page: 8,192 bytes','what Postgres reads and changes at a time','p',1,'Postgres always works with 8 KB at a time.'],
+ ['b',24,156,360,76,'One OS page: 4,096 bytes','how Linux hands out RAM','n',2,'Linux on an ordinary Intel or AMD machine hands out RAM in 4 KB pages, so one Postgres page covers two.'],
+ ['d',416,156,360,76,'Another OS page: 4,096 bytes','','n',3,'Linux does not know that these two belong together.'],
+ ['s',24,282,752,76,'Sixteen sectors on the disk: 16 × 512 bytes','what the disk writes at a time','r',4,'The disk writes sector by sector. A power cut in the middle can leave a page half new and half old.']],
+ e:[['a','b'],['a','d'],['b','s'],['d','s']]},
+
+'page-after-one-row': {t:'The page after one row', h:445, side:1,
+ n:[['a',150,24,460,64,'Page header','bytes 0 to 23: notes about the page','o',1,'The first 24 bytes describe the page, including where the free space starts and ends.'],
+ ['b',150,98,460,64,'Line pointer 1','bytes 24 to 27: "row starts at 8160, 28 bytes long"','p',2,'A 4-byte signpost to the row.'],
+ ['c',150,172,460,172,'Free space','bytes 28 to 8159|lower = 28 (where it starts)|upper = 8160 (where it ends)','f',3,'Everything between the pointers and the rows. The next row takes its space from here.'],
+ ['d',150,354,460,70,'Row 1: the value 3','bytes 8160 to 8191, at the very end of the page','p',4,'The first row sits at the bottom. It takes 32 bytes, with the padding.']],
+ p:['M610 130H690V389H610'],
+ x:`<text x="698" y="262" ${sm} text-anchor="start">points to</text><text x="60" y="60" ${sm}>byte 0</text><text x="60" y="418" ${sm}>byte 8191</text><g fill="none" stroke="#5b6e80" stroke-width="1.5"><path d="M178 192V326" marker-end="url(#h)"/><path d="M582 326V192" marker-end="url(#h)"/></g><text x="188" y="206" ${sm} text-anchor="start">pointers grow down</text><text x="572" y="328" ${sm} text-anchor="end">rows grow up</text>`},
+
+'inside-one-row': {t:'Inside one row', h:410,
+ z:[[14,14,772,256,'Row header: 24 bytes'],[14,286,772,110,'What you inserted']],
+ n:[['a',40,52,166,90,'xmin','4 bytes|who inserted it','p',1,'The number of the transaction that inserted this row.'],
+ ['b',226,52,166,90,'xmax','4 bytes|who deleted it','p',2,'The transaction that deleted or locked it. Zero for a new row.'],
+ ['c',412,52,166,90,'cid','4 bytes|which command','p',3,'Which command inside that transaction did it.'],
+ ['d',598,52,166,90,'ctid','6 bytes|page and slot','p',4,'The row’s own address: page number and line pointer number. After an UPDATE it points to the newer version.'],
+ ['e',40,162,166,90,'infomask2','2 bytes|number of columns','p',5,'How many columns the row has, plus a few flags.'],
+ ['f',226,162,166,90,'infomask','2 bytes|status flags','p',6,'Yes or no facts, such as “has a null” or “the inserter committed”.'],
+ ['g',412,162,166,90,'hoff','1 byte|header length','p',7,'How far to skip to reach your data. Here, 24.'],
+ ['h',598,162,166,90,'Null map','1 byte here|not used by this row','f',8,'Marks which columns are null. This row has none, so the byte is only padding.'],
+ ['i',40,322,340,58,'id = 3','4 bytes: the only part you asked for','o',9,'Your value, at last.'],
+ ['j',412,322,352,58,'Padding','4 bytes, so the next row starts at a multiple of 8','f',10,'Rows start at a multiple of 8, so 4 bytes are left empty.']]},
+
+'find-a-page': {t:'Finding a page in the buffer pool', h:440,
+ n:[['a',24,30,216,90,'I need a page','page 0 of numbers','n',1,'A connection needs page 0 of the numbers table.'],
+ ['b',292,30,216,90,'Look up its tag','which file, which page|number','p',2,'Postgres looks in a shared list: is this page already in a slot?'],
+ ['c',560,30,216,90,'Found it: pin it','no disk trip','o',3,'If yes, pin it and use it. This is the fast case.'],
+ ['d',292,180,216,90,'Not there: pick a slot','a free one, or one nobody|has used lately','p',4,'If not, it needs a slot. It takes a free one, or sweeps round to find one not used lately. Pinned slots are skipped.'],
+ ['e',560,180,216,90,'Is the old page dirty?','then save it first','r',5,'If the page in that slot has unsaved changes, it is written to disk before being replaced.'],
+ ['f',560,330,216,90,'Read our page in','from the OS cache|or the disk','n',6,'Now the page we wanted is copied into the slot.'],
+ ['g',292,330,216,90,'Pin it and use it','','o',7,'It is pinned, so nobody can throw it out while we work.']],
+ e:[['a','b'],['b','c','yes'],['b','d','no'],['d','e'],['e','f'],['f','g']]},
+
+'life-of-a-change': {t:'From pin to disk flush', h:440,
+ n:[['a',24,30,216,90,'Pin the page','nobody may throw it out','p',1,'A pin says: I am using this, leave it in RAM.'],
+ ['b',292,30,216,90,'Lock the page','nobody else may read or|change it for a moment','p',2,'A lock says: do not look, I am in the middle of writing. It is held very briefly.'],
+ ['c',560,30,216,90,'Write the row','row at the bottom,|pointer at the top','p',3,'The row and its pointer are written into the page in RAM.'],
+ ['d',560,180,216,90,'Mark it dirty','RAM is now ahead|of the disk','r',4,'Dirty means: this page has changes that its file does not have yet.'],
+ ['e',292,180,216,90,'Add a log note','into wal_buffers,|still in RAM','p',5,'A short note about the change goes into the log buffer.'],
+ ['f',24,180,216,90,'Stamp the page','with the note’s number,|then unlock and unpin','p',6,'The page remembers the number of the last note about it. Then the lock and the pin are released.'],
+ ['g',24,330,216,90,'COMMIT','one more note:|“this one is final”','n',7,'COMMIT adds its own note to the log.'],
+ ['h',292,330,216,90,'Flush the log','wait until pg_wal|is on disk','n',8,'Flush means: push it to the disk and wait. Then you hear “COMMIT”.'],
+ ['i',560,330,216,90,'Later: save the page','checkpointer or|background writer','o',9,'The page goes to the table’s file later. The log must already be on disk by then.']],
+ e:[['a','b'],['b','c'],['c','d'],['d','e'],['e','f'],['f','g'],['g','h'],['h','i','',1]]},
+
+'create-table-no-key': {t:'CREATE TABLE without a key', h:440,
+ n:[['a',24,30,216,90,'CREATE TABLE','numbers (id int)','n',1,'You run the command.'],
+ ['b',292,30,216,90,'Is the name free?','look in pg_class','p',2,'Postgres checks that this schema has nothing called numbers yet.'],
+ ['c',560,30,216,90,'Make an empty file','0 bytes, in the base/ folder','n',3,'The table gets its own file. There is nothing in it, not even a page.'],
+ ['d',560,180,216,90,'pg_type: 2 rows','the table’s row type,|and a list of that type','p',4,'Every table is also a data type, so it gets two rows here.'],
+ ['e',292,180,216,90,'pg_class: 1 row','name, owner, file number','p',5,'The table itself: its name, its owner and which file it lives in.'],
+ ['f',24,180,216,90,'pg_attribute: 7 rows','id, plus 6 hidden columns','p',6,'One row for id, and six for hidden columns that every table has, such as xmin and ctid.'],
+ ['g',24,330,216,90,'pg_depend','what must go if|something else goes','p',7,'Notes on what depends on what, used by DROP.'],
+ ['h',292,330,216,90,'COMMIT','others can see it now','o',8,'After COMMIT, other connections can see the table.']],
+ e:[['a','b'],['b','c'],['c','d'],['d','e'],['e','f'],['f','g'],['g','h']]},
+
+'create-table-with-key': {t:'CREATE TABLE with a primary key', h:440,
+ n:[['a',24,30,216,90,'First, the table','all the steps above','n',1,'Everything from the drawing above happens first.'],
+ ['b',292,30,216,90,'id may not be null','one row in pg_constraint','p',2,'A primary key column can never be empty, so that rule is stored too.'],
+ ['c',560,30,216,90,'A file for the index','numbers_pkey','n',3,'The index is separate from the table, so it gets its own file.'],
+ ['d',560,180,216,90,'pg_class: 1 more row','for the index itself','p',4,'An index is listed in pg_class, just like a table.'],
+ ['e',292,180,216,90,'pg_index: 1 row','which table, which column,|unique, primary','p',5,'This row links the index to its table and says it must be unique.'],
+ ['f',24,180,216,90,'pg_constraint: 1 row','“this is the primary key”','p',6,'The primary key rule itself.'],
+ ['g',24,330,216,90,'Write the first page','8 KB: “the tree has|no root yet”','r',7,'The index file starts with one page, called the metapage. It says where the root is. For now, there is none.'],
+ ['h',292,330,216,90,'COMMIT','table 0 bytes,|index 8,192 bytes','o',8,'The table file is still empty, but the index file already has one page.']],
+ e:[['a','b'],['b','c'],['c','d'],['d','e'],['e','f'],['f','g'],['g','h']]},
+
+'catalog-check': {t:'The catalog check', h:440,
+ n:[['a',24,30,216,90,'INSERT arrives','as plain text','n',1,'To Postgres, your command is only text at this point.'],
+ ['b',292,30,216,90,'Is it valid SQL?','grammar only,|no catalog yet','p',2,'It checks the grammar. A typo such as INSRT stops here.'],
+ ['c',560,30,216,90,'Which schema?','search_path, in order','p',3,'You did not name a schema, so it tries each one in search_path, usually public.'],
+ ['d',560,180,216,90,'Is there a table?','pg_class: by name|and schema','p',4,'It looks for numbers in pg_class. If it is not found: relation “numbers” does not exist.'],
+ ['e',292,180,216,90,'Lock the table','others can insert too,|nobody can drop it','p',5,'A light lock. Others can still insert, but nobody can drop or change the table.'],
+ ['f',24,180,216,90,'Which columns?','pg_attribute: id, integer','p',6,'It learns that there is one column, id, and that it is an integer.'],
+ ['g',24,330,216,90,'Does the 3 fit?','pg_type and pg_cast, if it|needs converting','p',7,'3 is already an integer. The text abc would stop here.'],
+ ['h',292,330,216,90,'Are you allowed?','permissions are in|pg_class too','p',8,'When the command starts running, it checks that you may insert into this table.'],
+ ['i',560,330,216,90,'Go and write it','next drawing','o',9,'Every check passed. Now the write begins.']],
+ e:[['a','b'],['b','c'],['c','d'],['d','e'],['e','f'],['f','g'],['g','h'],['h','i']]},
+
+'write-the-row': {t:'Writing the first row', h:440,
+ n:[['a',24,30,216,90,'Check the rules','NOT NULL and CHECK','p',1,'If the table has rules such as NOT NULL, they are checked now, before anything is written.'],
+ ['b',292,30,216,90,'Build the row','24-byte header + the 3,|in private memory','p',2,'The row is put together in this connection’s own memory, with its transaction number.'],
+ ['c',560,30,216,90,'Which page has room?','last page used, then the|free space map','p',3,'It tries the last page it used, then asks the free space map.'],
+ ['d',560,180,216,90,'None: the file is empty','add one blank 8 KB page','r',4,'This is the first row, so the file grows from 0 to 8,192 bytes and the new page gets a header.'],
+ ['e',292,180,216,90,'Pin and lock the page','in shared_buffers','p',5,'The page sits in a buffer, pinned and locked.'],
+ ['f',24,180,216,90,'Write row and pointer','then mark it dirty','p',6,'The row goes to the bottom, its pointer to the top. The page is now dirty.'],
+ ['g',24,330,216,90,'Add the log note','into wal_buffers','p',7,'A note about the change goes to the log buffer, and the page is stamped with its number.'],
+ ['h',292,330,216,90,'COMMIT','flush the log to pg_wal','n',8,'The log is pushed to disk, and Postgres waits for it.'],
+ ['i',560,330,216,90,'Done: “COMMIT”','the page itself is|saved later','o',9,'Your row is safe. The table’s file gets the real page later.']],
+ e:[['a','b'],['b','c'],['c','d'],['d','e'],['e','f'],['f','g'],['g','h'],['h','i']]},
+
+'insert-with-key': {t:'The extra work when there is a primary key', h:440,
+ n:[['a',24,30,216,90,'The row is written','page 0, slot 1','n',1,'The row goes into the table first. Its address is page 0, slot 1.'],
+ ['b',292,30,216,90,'Open numbers_pkey','read its first page','p',2,'Now the index. Its first page, the metapage, says where the root is.'],
+ ['c',560,30,216,90,'No root yet','make one page that is|root and leaf','p',3,'This is the first entry, so Postgres makes a page that is the whole tree.'],
+ ['d',560,180,216,90,'Is 3 already there?','the unique check','p',4,'It looks for another 3 in the right leaf page.'],
+ ['e',292,180,216,90,'No: add the entry','3 → page 0, slot 1','p',5,'The entry holds the key and the address of the row, kept in key order.'],
+ ['f',24,180,216,90,'Log notes for it too','the index is also pages','p',6,'Index pages are changed in RAM and logged, just like table pages.'],
+ ['g',24,330,216,90,'COMMIT','one flush covers|table and index','o',7,'One flush of the log makes both changes safe.'],
+ ['h',560,330,216,90,'Yes: error','the row already written|is left behind, dead','r',8,'If 3 already exists, the command fails. The row from the first step stays in the page as dead space until it is cleaned up.']],
+ e:[['a','b'],['b','c'],['c','d'],['d','e','no'],['e','f'],['f','g'],['d','h','yes',1]]}
+};
+
+const K = {n:['#fff','#152331'],p:['#dceaf4','#12618f'],o:['#fbeeda','#a05a00'],r:['#fbe6e3','#a8322a'],f:['none','#5b6e80']};
+const T = (x,y,t,s='') => `<text x="${x}" y="${y}" ${s}>${t}</text>`;
+
+/* Works out a straight arrow between two boxes, and where its label goes. */
+function route(a, b) {
+  const ac=[a[1]+a[3]/2, a[2]+a[4]/2], bc=[b[1]+b[3]/2, b[2]+b[4]/2];
+  if (ac[1] === bc[1]) {
+    const right = bc[0] > ac[0], x1 = right ? a[1]+a[3] : a[1], x2 = right ? b[1] : b[1]+b[3];
+    return [`M${x1} ${ac[1]}H${x2}`, (x1+x2)/2, ac[1]-8, ''];
+  }
+  const x = (Math.max(a[1],b[1]) + Math.min(a[1]+a[3], b[1]+b[3]))/2;
+  return [`M${x} ${a[2]+a[4]}V${b[2]}`, x+8, (a[2]+a[4]+b[2])/2+5, ' text-anchor="start"'];
+}
+
+function draw(name, into) {
+  const S = D[name], N = {};
+  let zones='', boxes='', arrows='', dots='';
+  S.n.forEach(q => N[q[0]] = q);
+  (S.z||[]).forEach(q => zones += `<rect x="${q[0]}" y="${q[1]}" width="${q[2]}" height="${q[3]}" rx="12" fill="none" stroke="#5b6e80" stroke-dasharray="5 5"/>` + T(q[0]+44, q[1]+21, q[4], sm+' text-anchor="start"'));
+  S.n.forEach(([id,x,y,w,h,t,s,k,no]) => {
+    const L = s ? s.split('|') : [], c = x+w/2, y0 = y+h/2+6-L.length*9.5, by = S.side ? y+h/2 : y;
+    boxes += `<g class="n"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="9" fill="${K[k][0]}" stroke="${K[k][1]}" ${k==='f'?'stroke-dasharray="5 5"':''}/>` + T(c,y0,t) + L.map((l,j) => T(c,y0+21+j*18,l,sm)).join('') + `<circle cx="${x}" cy="${by}" r="14" fill="#152331"/>` + T(x,by+5,no,'fill="#fff" style="font:600 15px system-ui"') + '</g>';
+  });
+  const lines = (S.e||[]).map(([a,b,label,dash]) => [...route(N[a],N[b]), label, dash]).concat((S.p||[]).map(p => [p]));
+  lines.forEach(([p,lx,ly,la,label,dash], i) => {
+    arrows += `<path d="${p}" fill="none" stroke="#152331" stroke-width="1.7" ${dash?'stroke-dasharray="6 6"':''} marker-end="url(#h)"/>` + (label ? T(lx,ly,label,sm+la) : '');
+    dots += `<circle r="5"><animateMotion dur="${2.4+i%3*.5}s" repeatCount="indefinite" path="${p}"/></circle>`;
+  });
+  into.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 ${S.h}" role="img" aria-label="${S.t}" font-family="'Architects Daughter','Comic Sans MS',sans-serif" font-size="17" fill="#152331" text-anchor="middle"><defs><marker id="h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z"/></marker></defs>${zones}${arrows}${boxes}${S.x||''}<g class="g" fill="#12618f">${dots}</g></svg><div class="b"><button>Walk through</button><button>Next step</button><button>Show all</button><span class="c" aria-live="polite"></span></div>`;
+  const G = [...into.querySelectorAll('.n')], [walk,next,all] = into.querySelectorAll('button'), cap = into.querySelector('.c');
+  let k = -1, timer;
+  const show = () => { G.forEach((g,i) => { g.classList.toggle('dim', k>=0 && i!==k); g.classList.toggle('hot', i===k); }); cap.textContent = k<0 ? '' : S.n[k][8]+'. '+S.n[k][9]; };
+  const step = () => { k = (k+1) % G.length; show(); };
+  walk.onclick = () => { clearInterval(timer); k = -1; step(); timer = setInterval(() => k === G.length-1 ? clearInterval(timer) : step(), 3500); };
+  next.onclick = () => { clearInterval(timer); step(); };
+  all.onclick = () => { clearInterval(timer); k = -1; show(); };
+}
+
+const main = document.querySelector('main'), one = new URLSearchParams(location.search).get('d');
+if (Object.hasOwn(D, one||'')) {
+  document.title = D[one].t;
+  draw(one, main);
+  /* Inside a notebook page: make the frame exactly as tall as the drawing. */
+  let frame = null; try { frame = window.frameElement; } catch (e) {}
+  if (frame) new ResizeObserver(() => frame.style.height = main.offsetHeight + 'px').observe(main);
+} else {
+  Object.keys(D).forEach(name => { const h = document.createElement('h2'), box = document.createElement('div'); h.textContent = D[name].t; main.append(h, box); draw(name, box); });
+}
+</script>
+</body>
+</html>
